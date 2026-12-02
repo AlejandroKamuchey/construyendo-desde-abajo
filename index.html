@@ -491,8 +491,9 @@ const SALE={caida:d=>[{transform:'none',opacity:1},{transform:`translateY(${d*-2
    sigue detrás a cámara lenta; 3) al acabarse, un acercamiento muy suave para que el fondo no se quede muerto. */
 const va=$('#va'),vb=$('#vb'),foto=$('#foto');let vis=null,plano=-1,pase=0,zooms=[];
 const url=p=>BASE+String(p).padStart(2,'0'),bl=new Map(),listo=new Set();
-/* cada clip se baja entero una vez: así se puede reproducir sin depender de cortes del servidor */
-function clip(p){if(!bl.has(p))bl.set(p,fetch(url(p)+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{listo.add(p);return URL.createObjectURL(b.type.startsWith('video')?b:new Blob([b],{type:'video/mp4'}));}).catch(()=>{bl.delete(p);return null;}));return bl.get(p);}
+/* cada clip se baja entero una vez: así se puede reproducir sin depender de cortes del servidor.
+   Abierta como archivo (file://), el navegador no deja bajarlo: entonces el vídeo se lee directamente del disco. */
+function clip(p){if(!bl.has(p))bl.set(p,fetch(url(p)+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{listo.add(p);return URL.createObjectURL(b.type.startsWith('video')?b:new Blob([b],{type:'video/mp4'}));}).catch(()=>{if(location.protocol==='file:'){listo.add(p);return url(p)+'.mp4';}bl.delete(p);return null;}));return bl.get(p);}
 /* se van bajando los siguientes mientras se habla, de dos en dos y empezando por los más cercanos */
 let bajando=0;function precarga(){const de=Math.max(0,plano),orden=[];for(let k=0;k<=20;k++)orden.push((de+1+k)%21);for(const p of orden){if(bajando>=2)return;if(bl.has(p))continue;bajando++;clip(p).then(()=>{bajando--;setTimeout(precarga,60);});}}
 const previas=[];(function una(p){if(p>20)return;const im=new Image();previas.push(im);im.onload=im.onerror=()=>una(p+1);im.src=url(p)+'-a.jpg';})(0);
